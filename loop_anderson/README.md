@@ -35,3 +35,22 @@ model's loop step and readout, and run `eval_anderson.py`.
   acceleration of iterates.
 Open: Anderson on a model *trained as looped* (convergent iteration), measuring
 iterations-to-quality; separating solver gains from warm-start gains.
+
+## Review note (Dec 8, 2026): this question was already measured on real looped models
+- **Run 1's 75% is likely the majority-class rate.** With unbalanced labels most pairs are "not reachable", and
+  the exact, flat 0.75 at every loop count suggests the model always answered "no". The balanced run 2 (~60%)
+  fits that. So no run had a working model to accelerate.
+- **`results.json` cannot be reproduced from this folder**: it is from run 1 (12 nodes), the code is now set to
+  16 nodes, and `model.pt` is not committed.
+- **The Anderson code looks correct** (the standard form, same as in the Looped-Transformer repo).
+- **The "open" question above was already tested** in the Looped-Transformer repo (`docs/experiment_report.md`,
+  Sec. 4.13, Nov 6, 2026, `run_fixed_point*.sh`), on models trained at random depth:
+  - **Parcae-140m / 1.3b:** Anderson helps a little (at K = 8 loops it matches plain K = 16 in perplexity). But on
+    1.3b it **stalls** at a nearby non-fixed point: KL to a 64-loop teacher 0.050 at K = 16 and 0.047 at K = 32,
+    while plain looping reaches 0.037 at K = 32. Plain finish, memory restarts and a larger memory did not fix it.
+  - **Huginn-3.5B:** Anderson is **worse than plain looping at every K**. Huginn has 20+ slow, rotating directions
+    (|λ| about 0.9–1), which a memory of 2–5 past states cannot model.
+  - Verdict there: **no go**. The solver only helps where plain looping already works well.
+- **Recommendation:** no GPU time for this folder. A new attempt would need a reason to expect a different result
+  than Sec. 4.13: for example a model with only a few slow directions, measured by distance to the true fixed
+  point (not perplexity), separating solver gains from warm-start gains.
